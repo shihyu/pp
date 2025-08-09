@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圖片瀏覽器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .format-filter {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .format-btn {
+            padding: 8px 16px;
+            border: 2px solid #007bff;
+            background: white;
+            color: #007bff;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        .format-btn.active {
+            background: #007bff;
+            color: white;
+        }
+        
+        .format-btn:hover {
+            background: #0056b3;
+            color: white;
+        }
+        
+        .navigation {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .nav-btn {
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .nav-btn:hover {
+            background: #218838;
+        }
+        
+        .nav-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .image-info {
+            text-align: center;
+            margin: 10px 0;
+            color: #666;
+        }
+        
+        .image-display {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .main-image {
+            max-width: 100%;
+            max-height: 70vh;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .thumbnails {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .thumbnail {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid transparent;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        .thumbnail:hover {
+            border-color: #007bff;
+            transform: scale(1.05);
+        }
+        
+        .thumbnail.active {
+            border-color: #28a745;
+            transform: scale(1.1);
+        }
+        
+        .stats {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .no-images {
+            text-align: center;
+            color: #666;
+            font-size: 18px;
+            margin: 50px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>圖片瀏覽器</h1>
+            <p>支援格式：JPG, PNG, WebP, GIF, BMP, SVG</p>
+        </div>
+        
+        <div class="controls">
+            <div class="format-filter">
+                <span>篩選格式：</span>
+                <button class="format-btn active" data-format="all">全部</button>
+                <button class="format-btn" data-format="jpg">JPG</button>
+                <button class="format-btn" data-format="png">PNG</button>
+                <button class="format-btn" data-format="webp">WebP</button>
+                <button class="format-btn" data-format="gif">GIF</button>
+            </div>
+            
+            <div class="navigation">
+                <button class="nav-btn" id="prevBtn">◀ 上一張</button>
+                <button class="nav-btn" id="nextBtn">下一張 ▶</button>
+            </div>
+        </div>
+        
+        <div class="image-info" id="imageInfo"></div>
+        
+        <div class="image-display" id="imageDisplay">
+            <div class="no-images" id="noImages">沒有找到圖片</div>
+        </div>
+        
+        <div class="thumbnails" id="thumbnails"></div>
+        
+        <div class="stats" id="stats"></div>
+    </div>
+
+    <script>
+        let allImages = ['515505783_10214783022884770_3251580388494496340_n.jpg', '亞東醫院耳鼻喉科主治醫師_元智大學電機教授.png', '周耳鼻喉科診所.webp', '嘉恩診所.png', '嘉禾診所.jpg', '嘉禾診所黃柏豪.png', '山木耳鼻喉科診所.png', '建佑診所.png', '悠越親子耳鼻喉科診所.png', '新埔立安診所.png', '新埔立安診所.webp', '日新親子診所.png', '晴天耳鼻喉科診所.jpg', '晴天耳鼻喉科診所_黃姚睿.jpg', '林國本耳鼻喉科診所.jpg', '林弘揚耳鼻喉診所 .jpg', '樂田耳鼻喉科診所.webp', '毅宏耳鼻喉科診所.webp', '熊明旺耳鼻喉科診所.webp', '王祥冠耳鼻喉科診所.jpg', '蔡榮展耳鼻喉科診所.png', '誠悅耳鼻喉科診所.png', '重慶耳鼻喉科診所.jpg', '駱耳鼻喉科診所.jpg', '黃何耳鼻喉科皮膚科聯合診所.webp', '黃昭勳.jpg', '黃昭勳_1.jpg', '黃琮瑋.png', '黃頌恩_女生.png', '黃馨儀誠悅耳鼻喉科診所.png'];
+        let filteredImages = [...allImages];
+        let currentIndex = 0;
+        
+        function getImageFormat(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (ext === 'jpeg') return 'jpg';
+            return ext;
+        }
+        
+        function filterImages(format) {
+            if (format === 'all') {
+                filteredImages = [...allImages];
+            } else {
+                filteredImages = allImages.filter(img => 
+                    getImageFormat(img) === format
+                );
+            }
+            currentIndex = 0;
+            updateDisplay();
+            updateThumbnails();
+        }
+        
+        function updateDisplay() {
+            const imageDisplay = document.getElementById('imageDisplay');
+            const imageInfo = document.getElementById('imageInfo');
+            const noImages = document.getElementById('noImages');
+            
+            if (filteredImages.length === 0) {
+                imageDisplay.innerHTML = '<div class="no-images">沒有找到符合條件的圖片</div>';
+                imageInfo.textContent = '';
+                updateNavigation();
+                return;
+            }
+            
+            const currentImage = filteredImages[currentIndex];
+            const format = getImageFormat(currentImage).toUpperCase();
+            
+            imageDisplay.innerHTML = `<img src="${currentImage}" alt="${currentImage}" class="main-image" />`;
+            imageInfo.textContent = `${currentIndex + 1} / ${filteredImages.length} - ${currentImage} (${format})`;
+            
+            updateNavigation();
+        }
+        
+        function updateThumbnails() {
+            const thumbnailsContainer = document.getElementById('thumbnails');
+            
+            if (filteredImages.length === 0) {
+                thumbnailsContainer.innerHTML = '';
+                return;
+            }
+            
+            thumbnailsContainer.innerHTML = filteredImages.map((img, index) => 
+                `<img src="${img}" alt="${img}" class="thumbnail ${index === currentIndex ? 'active' : ''}" 
+                      onclick="showImage(${index})" title="${img}" />`
+            ).join('');
+        }
+        
+        function updateNavigation() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            prevBtn.disabled = filteredImages.length === 0 || currentIndex === 0;
+            nextBtn.disabled = filteredImages.length === 0 || currentIndex === filteredImages.length - 1;
+        }
+        
+        function updateStats() {
+            const stats = document.getElementById('stats');
+            const formatCounts = {};
+            
+            allImages.forEach(img => {
+                const format = getImageFormat(img);
+                formatCounts[format] = (formatCounts[format] || 0) + 1;
+            });
+            
+            const statsHtml = Object.entries(formatCounts)
+                .map(([format, count]) => `${format.toUpperCase()}: ${count}`)
+                .join(' | ');
+            
+            stats.innerHTML = `<strong>總圖片數：${allImages.length}</strong><br>${statsHtml}`;
+        }
+        
+        function showImage(index) {
+            currentIndex = index;
+            updateDisplay();
+            updateThumbnails();
+        }
+        
+        function showPrevImage() {
+            if (currentIndex > 0) {
+                showImage(currentIndex - 1);
+            }
+        }
+        
+        function showNextImage() {
+            if (currentIndex < filteredImages.length - 1) {
+                showImage(currentIndex + 1);
+            }
+        }
+        
+        // 事件監聽器
+        document.getElementById('prevBtn').addEventListener('click', showPrevImage);
+        document.getElementById('nextBtn').addEventListener('click', showNextImage);
+        
+        // 格式篩選按鈕
+        document.querySelectorAll('.format-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                filterImages(btn.dataset.format);
+            });
+        });
+        
+        // 鍵盤快捷鍵
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    showPrevImage();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    showNextImage();
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    showImage(0);
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    showImage(filteredImages.length - 1);
+                    break;
+            }
+        });
+        
+        // 初始化
+        updateDisplay();
+        updateThumbnails();
+        updateStats();
+    </script>
+</body>
+</html>
